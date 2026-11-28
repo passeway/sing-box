@@ -31,9 +31,12 @@ class ProxyTests(unittest.TestCase):
                 return proc
             try:
                 # A local TLS 1.3 handshake target keeps the Reality test independent of the Internet.
+                # It must acknowledge SNI like real sites: utls >= 1.9 (sing-box >= 1.14.5) adds a
+                # server_name ack to EncryptedExtensions, which no longer fits the target's record otherwise.
                 used={x['listen_port'] for x in config['inbounds']}
                 tlsport=NS['choose_port'](used)
-                launch(['openssl','s_server','-quiet','-accept',str(tlsport),'-cert',str(root/'cert.pem'),'-key',str(root/'key.pem'),'-tls1_3'],'tls.log')
+                launch(['openssl','s_server','-quiet','-accept',str(tlsport),'-cert',str(root/'cert.pem'),'-key',str(root/'key.pem'),
+                        '-servername','www.bing.com','-cert2',str(root/'cert.pem'),'-key2',str(root/'key.pem'),'-tls1_3'],'tls.log')
                 vless=next(x for x in config['inbounds'] if x['type']=='vless')
                 vless['tls']['server_name']='www.bing.com'
                 vless['tls']['reality']['handshake']={'server':'127.0.0.1','server_port':tlsport}
